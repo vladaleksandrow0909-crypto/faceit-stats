@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "FACEIT Daily Stats",
+  "version": "1.7.0",
+  "description": "Статистика FACEIT за день и месяц: матчи, K/D, ELO, сравнение, достижения",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "FACEIT Daily Stats"
+  },
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://open.faceit.com/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; connect-src https://open.faceit.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src * data: blob:;"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

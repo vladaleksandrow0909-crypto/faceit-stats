@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta charset="UTF-8">
+<title>FACEIT Daily Stats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,900;1,700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --orange: #FF5500;
+  --orange2: #FF7733;
+  --bg: #0a0a0c;
+  --bg2: #111116;
+  --card: #16161d;
+  --card2: #1c1c25;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,85,0,0.2);
+  --text: #f0f0f4;
+  --dim: #5a5a6e;
+  --dim2: #8080a0;
+  --green: #00e676;
+  --red: #ff3d57;
+  --blue: #4fc3f7;
+  --gold: #ffd740;
+  --purple: #ce93d8;
+  --win-bg: rgba(0,230,118,0.06);
+  --loss-bg: rgba(255,61,87,0.06);
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:400px;min-height:200px;background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;font-weight:500;overflow-x:hidden}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* HEADER */
+.header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--border);position:relative}
+.header::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--orange),var(--orange2),transparent 70%)}
+.logo{display:flex;align-items:center;gap:9px}
+.logo-mark{width:28px;height:28px;background:linear-gradient(135deg,#FF5500,#c43d00);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:grid;place-items:center;font-size:11px;font-weight:900;color:#fff;box-shadow:0 0 10px rgba(255,85,0,.5)}
+.logo-name{font-size:15px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#fff;font-style:italic}
+.logo-name span{color:var(--orange)}
+.logo-tag{font-size:9px;color:var(--dim2);letter-spacing:.14em;text-transform:uppercase}
+.hbtn{background:none;border:1px solid var(--border);color:var(--dim2);cursor:pointer;border-radius:5px;width:28px;height:28px;display:grid;place-items:center;transition:all .2s;font-size:13px}
+.hbtn:hover{border-color:var(--orange);color:var(--orange);background:rgba(255,85,0,.08)}
+
+/* PANELS */
+.panel{display:none}.panel.active{display:block}
+
+/* SETUP */
+.setup{padding:18px 16px;display:flex;flex-direction:column;gap:13px}
+.setup-heading{font-size:18px;font-weight:900;font-style:italic;text-transform:uppercase;color:var(--text);letter-spacing:.02em}
+.setup-heading span{color:var(--orange)}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;color:var(--dim2);text-transform:uppercase;letter-spacing:.1em}
+.field input{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;padding:9px 11px;outline:none;transition:border-color .2s;width:100%}
+.field input:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,85,0,.1)}
+.field input::placeholder{color:var(--dim)}
+.hint{font-size:11px;color:var(--dim2);line-height:1.6}
+.hint a{color:var(--orange);text-decoration:none}
+.btn-save{background:linear-gradient(135deg,var(--orange),#c43d00);color:#fff;border:none;border-radius:var(--radius-sm);padding:11px;font-family:'Barlow',sans-serif;font-size:14px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .2s;width:100%;font-style:italic;box-shadow:0 4px 20px rgba(255,85,0,.3)}
+.btn-save:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(255,85,0,.5)}
+
+/* LOADING */
+#loading{padding:48px 16px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.spinner-wrap{position:relative;width:42px;height:42px}
+.spin1{width:42px;height:42px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--orange);animation:spin .8s cubic-bezier(.5,0,.5,1) infinite;position:absolute;top:0;left:0}
+.spin2{width:30px;height:30px;border-radius:50%;border:2px solid var(--border);border-bottom-color:var(--orange2);animation:spin .6s cubic-bezier(.5,0,.5,1) infinite reverse;position:absolute;top:6px;left:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:12px;color:var(--dim2);letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+
+/* DATE NAV */
+.date-nav{display:flex;align-items:center;background:var(--card2);border-bottom:1px solid var(--border)}
+.dnav-btn{background:none;border:none;color:var(--dim2);cursor:pointer;padding:9px 16px;font-size:20px;line-height:1;transition:color .15s;font-family:inherit}
+.dnav-btn:hover:not(:disabled){color:var(--orange)}
+.dnav-btn:disabled{color:var(--card2);cursor:default;pointer-events:none}
+.dnav-center{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;padding:7px 0;user-select:none}
+.dnav-center:hover .dnav-main{color:var(--orange)}
+.dnav-main{font-size:13px;font-weight:700;font-style:italic;text-transform:uppercase;letter-spacing:.04em;transition:color .15s}
+.dnav-sub{font-size:9px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+#datePicker{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
+
+/* PLAYER CARD */
+.player-card{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--border);position:relative;overflow:hidden}
+.player-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent)}
+.avatar-wrap{position:relative;flex-shrink:0}
+.player-avatar{width:48px;height:48px;border-radius:50%;border:2px solid var(--orange);object-fit:cover;background:var(--card2);display:block}
+.avatar-level{position:absolute;bottom:-3px;right:-3px;background:var(--orange);color:#fff;font-size:9px;font-weight:900;border-radius:4px;padding:1px 4px;border:1px solid var(--bg)}
+/* premium/plus badges */
+.avatar-badge{position:absolute;top:-4px;left:-4px;font-size:11px;line-height:1;filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
+.player-info{flex:1;min-width:0}
+.player-name-row{display:flex;align-items:center;gap:6px}
+.player-name{font-size:16px;font-weight:900;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;letter-spacing:.02em}
+.sub-row{display:flex;align-items:center;gap:5px;margin-top:2px;flex-wrap:wrap}
+.tag{font-size:10px;color:var(--dim2);text-transform:uppercase;letter-spacing:.08em;background:var(--card2);padding:1px 6px;border-radius:3px;border:1px solid var(--border)}
+/* membership badges */
+.badge-premium{background:linear-gradient(135deg,#ff5500,#ff8800);color:#fff;font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:3px;font-family:'Barlow',sans-serif}
+.badge-plus{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:3px;font-family:'Barlow',sans-serif}
+/* rank row */
+.rank-row{display:flex;gap:5px;margin-top:6px}
+.rank-pill{display:flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:3px 7px;transition:border-color .2s}
+.rank-pill:hover{border-color:rgba(255,200,0,.4)}
+.rk-icon{font-size:11px}
+.rk-lbl{font-size:8px;color:var(--dim2);text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+.rk-val{font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--gold)}
+.rk-val.dim{color:var(--dim)}
+/* streak fire */
+.streak-fire-wrap{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.streak-fire{font-size:22px;line-height:1;filter:drop-shadow(0 0 6px #ff8800)}
+.streak-fire-count{font-size:11px;font-weight:900;font-family:'JetBrains Mono',monospace;color:var(--gold);margin-top:1px;line-height:1}
+.streak-fire-label{font-size:8px;color:var(--dim2);text-transform:uppercase;letter-spacing:.08em;margin-top:1px}
+.elo-pill{background:rgba(255,85,0,.1);border:1px solid rgba(255,85,0,.25);border-radius:var(--radius-sm);padding:5px 10px;text-align:center;flex-shrink:0}
+.elo-num{font-size:20px;font-weight:900;color:var(--orange);line-height:1;font-family:'JetBrains Mono',monospace;font-style:italic}
+.elo-lbl{font-size:9px;color:var(--dim2);text-transform:uppercase;letter-spacing:.1em}
+
+/* TABS */
+.tabs{display:flex;background:var(--card);border-bottom:1px solid var(--border);padding:0 4px}
+.tab{flex:1;padding:8px 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--dim2);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;transition:all .15s;margin-bottom:-1px;font-family:'Barlow',sans-serif}
+.tab:hover{color:var(--text)}.tab.active{color:var(--orange);border-bottom-color:var(--orange)}
+.tab-content{display:none}.tab-content.active{display:block}
+
+/* SECTION LABEL */
+.sec{display:flex;align-items:center;justify-content:space-between;padding:7px 16px 3px;font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.16em;border-bottom:1px solid var(--border)}
+
+/* GRIDS */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.sc{background:var(--bg2);padding:10px 6px;text-align:center;transition:background .15s}
+.sc:hover{background:var(--card)}
+.sn{font-size:21px;font-weight:900;font-style:italic;font-family:'JetBrains Mono',monospace;line-height:1}
+.sn.sm{font-size:16px}
+.sl{font-size:9px;color:var(--dim2);text-transform:uppercase;letter-spacing:.07em;margin-top:3px}
+.green{color:var(--green)}.red{color:var(--red)}.orange{color:var(--orange)}.blue{color:var(--blue)}.gold{color:var(--gold)}.purple{color:var(--purple)}
+
+/* WIN RATE BAR */
+.wr-section{padding:9px 16px;border-bottom:1px solid var(--border)}
+.wr-top{display:flex;justify-content:space-between;margin-bottom:5px}
+.wr-label{font-size:11px;color:var(--dim2);text-transform:uppercase;letter-spacing:.08em}
+.wr-val{font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.wr-track{height:5px;background:var(--card2);border-radius:3px;overflow:visible;position:relative}
+.wr-fill{height:100%;border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+
+/* ELO DELTA */
+.elo-section{display:flex;align-items:center;justify-content:space-between;padding:9px 16px;border-bottom:1px solid var(--border);background:var(--card)}
+.elo-section-lbl{font-size:11px;color:var(--dim2);text-transform:uppercase;letter-spacing:.08em}
+.elo-delta{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;font-style:italic}
+.elo-delta.pos{color:var(--green)}.elo-delta.neg{color:var(--red)}
+
+/* STREAK DOTS */
+.streak-section{display:flex;align-items:center;gap:7px;padding:8px 16px;border-bottom:1px solid var(--border)}
+.streak-lbl{font-size:10px;color:var(--dim2);text-transform:uppercase;letter-spacing:.08em;flex-shrink:0}
+.streak-dots{display:flex;gap:3px}
+.sdot{width:14px;height:14px;border-radius:3px;font-size:7px;font-weight:700;display:grid;place-items:center;transition:transform .1s}
+.sdot:hover{transform:scale(1.3)}
+.sdot.win{background:rgba(0,230,118,.18);color:var(--green);border:1px solid rgba(0,230,118,.3)}
+.sdot.loss{background:rgba(255,61,87,.18);color:var(--red);border:1px solid rgba(255,61,87,.3)}
+.sdot.empty{background:var(--card2);border:1px solid var(--border)}
+.streak-chip{margin-left:auto;font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;padding:2px 8px;border-radius:4px;font-style:italic}
+.streak-chip.ws{background:rgba(0,230,118,.1);color:var(--green);border:1px solid rgba(0,230,118,.2)}
+.streak-chip.ls{background:rgba(255,61,87,.1);color:var(--red);border:1px solid rgba(255,61,87,.2)}
+.streak-chip.ne{background:var(--card2);color:var(--dim2);border:1px solid var(--border)}
+
+/* HIGHLIGHTS */
+.highlights{display:flex;flex-direction:column;gap:3px;padding:6px 8px 8px}
+.hl{display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--card2);border-radius:var(--radius-sm);border:1px solid var(--border);transition:border-color .15s,background .15s}
+.hl:hover{border-color:rgba(255,85,0,.2);background:var(--card)}
+.hl-icon{font-size:14px;flex-shrink:0;width:20px;text-align:center}
+.hl-lbl{font-size:11px;color:var(--dim2);flex-shrink:0;min-width:85px;text-transform:uppercase;letter-spacing:.06em}
+.hl-val{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px;font-style:italic}
+.hl-map{margin-left:auto;font-size:10px;color:var(--dim2);background:var(--bg2);padding:1px 6px;border-radius:3px}
+
+/* KDA */
+.kda-bar{display:flex;gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.kda-cell{flex:1;background:var(--bg2);padding:10px 5px;text-align:center}
+.kda-num{font-size:19px;font-weight:900;font-style:italic;font-family:'JetBrains Mono',monospace}
+.kda-sub{font-size:9px;color:var(--dim2);text-transform:uppercase;letter-spacing:.07em;margin-top:2px}
+.kda-avg{font-size:9px;color:var(--dim);font-family:'JetBrains Mono',monospace;margin-top:2px}
+
+/* MULTIKILLS */
+.mk-row{display:flex;gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.mk-cell{flex:1;background:var(--bg2);padding:9px 5px;text-align:center}
+.mk-num{font-size:21px;font-weight:900;font-style:italic;font-family:'JetBrains Mono',monospace}
+.mk-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.08em;margin-top:3px}
+
+/* MAPS */
+.maps-list{display:flex;flex-direction:column;gap:4px;padding:6px 10px 8px}
+.map-row{display:grid;grid-template-columns:88px 1fr 44px 38px;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--radius-sm);background:var(--card2);border:1px solid var(--border);font-size:11px;transition:border-color .15s}
+.map-row:hover{border-color:rgba(255,85,0,.2)}
+.map-name{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.map-fill{height:100%;border-radius:2px;transition:width .5s}
+.map-wr{text-align:right;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700}
+.map-count{text-align:right;color:var(--dim2);font-size:10px}
+
+/* MATCH LIST */
+.match-head{display:grid;grid-template-columns:20px 72px 50px 1fr 30px 34px 34px;gap:4px;padding:5px 12px;font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--border)}
+.matches-scroll{max-height:220px;overflow-y:auto}
+.match-list{display:flex;flex-direction:column;gap:2px;padding:4px 8px 8px}
+.mi{display:grid;grid-template-columns:20px 72px 50px 1fr 30px 34px 34px;align-items:center;gap:4px;padding:7px 10px;border-radius:var(--radius-sm);border:1px solid transparent;font-size:11px;cursor:default;transition:filter .15s}
+.mi:hover{filter:brightness(1.18)}
+.mi.win{background:var(--win-bg);border-color:rgba(0,230,118,.1)}.mi.loss{background:var(--loss-bg);border-color:rgba(255,61,87,.1)}
+.mi-res{font-size:8px;font-weight:900;text-transform:uppercase;padding:2px 4px;border-radius:3px;text-align:center;font-style:italic}
+.mi.win .mi-res{background:rgba(0,230,118,.15);color:var(--green)}.mi.loss .mi-res{background:rgba(255,61,87,.15);color:var(--red)}
+.mi-map{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi-sc{font-family:'JetBrains Mono',monospace;color:var(--dim2);font-size:10px}
+.mi-kda{font-family:'JetBrains Mono',monospace}
+.mi-hs,.mi-adr{font-size:10px;color:var(--dim2);text-align:right}
+.mi-elo{font-family:'JetBrains Mono',monospace;font-weight:700;text-align:right}
+.mi-elo.pos{color:var(--green)}.mi-elo.neg{color:var(--red)}
+
+/* EMPTY */
+.empty-state{padding:34px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.empty-icon{font-size:34px;opacity:.6}
+.empty-title{font-size:14px;font-weight:700;font-style:italic;color:var(--dim2);text-transform:uppercase;letter-spacing:.06em}
+.empty-sub{font-size:11px;color:var(--dim)}
+
+/* ERROR */
+.err-box{margin:12px 14px;background:rgba(255,61,87,.08);border:1px solid rgba(255,61,87,.25);border-radius:var(--radius);padding:12px;font-size:12px;color:#ff8a9a;line-height:1.6;border-left:3px solid var(--red)}
+
+/* FOOTER */
+.footer{padding:8px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--card)}
+.refresh-btn{display:flex;align-items:center;gap:5px;background:var(--card2);border:1px solid var(--border);color:var(--dim2);font-family:'Barlow',sans-serif;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:5px 12px;border-radius:var(--radius-sm);cursor:pointer;transition:all .2s}
+.refresh-btn:hover{border-color:var(--orange);color:var(--orange);background:rgba(255,85,0,.08)}
+.last-upd{font-size:9px;color:var(--dim);font-family:'JetBrains Mono',monospace}
+
+/* ── COMPARE TAB ─────────────────────────────────────────────────── */
+.cmp-search{display:flex;gap:6px;padding:10px 10px 8px}
+.cmp-search input{flex:1;background:var(--card2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;padding:8px 11px;outline:none;transition:border-color .2s}
+.cmp-search input:focus{border-color:var(--orange)}
+.cmp-search input::placeholder{color:var(--dim)}
+.cmp-search button{background:linear-gradient(135deg,var(--orange),#c43d00);color:#fff;border:none;border-radius:var(--radius-sm);padding:8px 14px;font-family:'Barlow',sans-serif;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .2s;white-space:nowrap;font-style:italic}
+.cmp-search button:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(255,85,0,.4)}
+.cmp-error{margin:0 10px 8px;padding:9px 12px;background:rgba(255,61,87,.08);border:1px solid rgba(255,61,87,.2);border-radius:var(--radius-sm);font-size:12px;color:#ff8a9a}
+.cmp-loading{display:flex;align-items:center;gap:10px;padding:20px 14px;color:var(--dim2);font-size:12px}
+.cmp-spinner{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+.cmp-heads{display:grid;grid-template-columns:1fr 32px 1fr;align-items:center;gap:4px;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--border)}
+.cmp-head{display:flex;flex-direction:column;align-items:center;gap:3px}
+.cmp-head-avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--border)}
+.cmp-head-avatar.you{border-color:var(--orange)}.cmp-head-avatar.opp{border-color:var(--blue)}
+.cmp-head-name{font-size:11px;font-weight:700;font-style:italic;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.cmp-head-elo{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim2)}
+.cmp-vs{text-align:center;font-size:11px;font-weight:900;font-style:italic;color:var(--orange)}
+.cmp-rows{display:flex;flex-direction:column}
+.cmp-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--border);transition:background .1s}
+.cmp-row:hover{background:var(--card)}
+.cmp-row-lbl{text-align:center;font-size:9px;color:var(--dim2);text-transform:uppercase;letter-spacing:.1em;white-space:nowrap}
+.cmp-val{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;text-align:center;font-style:italic;padding:2px 8px;border-radius:4px;transition:background .2s;min-width:52px}
+.cmp-val.better{color:var(--green);background:rgba(0,230,118,.1)}
+.cmp-val.worse{color:var(--red);background:rgba(255,61,87,.07)}
+.cmp-val.equal{color:var(--dim2)}
+.cmp-matches-wrap{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border)}
+.cmp-match-col{display:flex;flex-direction:column;gap:2px;padding:4px 5px 6px;max-height:170px;overflow-y:auto}
+.cmp-mi{display:flex;align-items:center;gap:4px;padding:4px 6px;border-radius:4px;font-size:10px;border:1px solid transparent}
+.cmp-mi.win{background:var(--win-bg);border-color:rgba(0,230,118,.1)}.cmp-mi.loss{background:var(--loss-bg);border-color:rgba(255,61,87,.1)}
+.cmp-mi-res{font-size:7px;font-weight:900;padding:1px 3px;border-radius:2px;flex-shrink:0}
+.cmp-mi.win .cmp-mi-res{background:rgba(0,230,118,.2);color:var(--green)}.cmp-mi.loss .cmp-mi-res{background:rgba(255,61,87,.2);color:var(--red)}
+.cmp-mi-map{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px}
+.cmp-mi-kda{font-family:'JetBrains Mono',monospace;font-size:9px;white-space:nowrap}
+.cmp-mi-elo{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;margin-left:auto;flex-shrink:0}
+.cmp-mi-elo.pos{color:var(--green)}.cmp-mi-elo.neg{color:var(--red)}
+.cmp-empty{padding:16px;text-align:center;color:var(--dim);font-size:11px}
+
+/* ── NICKNAME HISTORY DROPDOWN ───────────────────────────────────── */
+.nick-wrap{position:relative;flex:1}
+.nick-wrap input{width:100%}
+.nick-dropdown{
+  position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:999;
+  background:var(--card2);border:1px solid var(--border2);border-radius:var(--radius-sm);
+  overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none;
+}
+.nick-dropdown.open{display:block}
+.nick-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 12px;cursor:pointer;font-size:12px;font-family:'JetBrains Mono',monospace;
+  transition:background .1s;gap:8px;
+}
+.nick-item:hover{background:var(--surface3)}
+.nick-item-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.nick-item-del{
+  color:var(--dim);font-size:14px;line-height:1;padding:2px 4px;border-radius:3px;
+  flex-shrink:0;opacity:.5;transition:opacity .15s;
+}
+.nick-item-del:hover{opacity:1;color:var(--red)}
+.nick-dropdown-empty{padding:10px 12px;font-size:11px;color:var(--dim);font-family:'Barlow',sans-serif}
+/* ── ACHIEVEMENTS SYSTEM ─────────────────────────────────────────── */
+/* Badge chips near nickname */
+.player-badges{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.pbadge{
+  display:inline-flex;align-items:center;gap:3px;
+  padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;
+  font-family:'Barlow',sans-serif;letter-spacing:.04em;border:1px solid transparent;
+  white-space:nowrap;transition:transform .15s;cursor:default;
+}
+.pbadge:hover{transform:scale(1.08)}
+/* Badge types */
+.pbadge-dev     {background:linear-gradient(135deg,#1a1a2e,#16213e);color:#a78bfa;border-color:#7c3aed;box-shadow:0 0 8px rgba(124,58,237,.3)}
+.pbadge-tester  {background:linear-gradient(135deg,#0f2027,#203a43);color:#67e8f9;border-color:#0891b2;box-shadow:0 0 8px rgba(8,145,178,.3)}
+.pbadge-premium {background:linear-gradient(135deg,#7c2d12,#9a3412);color:#fed7aa;border-color:#ea580c;box-shadow:0 0 8px rgba(234,88,12,.3)}
+.pbadge-plus    {background:linear-gradient(135deg,#2e1065,#3b0764);color:#d8b4fe;border-color:#7c3aed;box-shadow:0 0 8px rgba(124,58,237,.25)}
+.pbadge-elo1500 {background:linear-gradient(135deg,#1e3a5f,#1e40af);color:#93c5fd;border-color:#3b82f6}
+.pbadge-elo2000 {background:linear-gradient(135deg,#065f46,#047857);color:#6ee7b7;border-color:#10b981}
+.pbadge-elo2500 {background:linear-gradient(135deg,#064e3b,#065f46);color:#34d399;border-color:#059669}
+.pbadge-elo3000 {background:linear-gradient(135deg,#78350f,#92400e);color:#fcd34d;border-color:#f59e0b}
+.pbadge-elo3500 {background:linear-gradient(135deg,#7c2d12,#b45309);color:#fde68a;border-color:#d97706}
+.pbadge-elo4000 {background:linear-gradient(135deg,#7f1d1d,#991b1b);color:#fca5a5;border-color:#ef4444}
+.pbadge-elo4500 {background:linear-gradient(135deg,#831843,#9d174d);color:#fbcfe8;border-color:#ec4899}
+.pbadge-elo5000 {background:linear-gradient(135deg,#4c1d95,#5b21b6);color:#ddd6fe;border-color:#8b5cf6;box-shadow:0 0 12px rgba(139,92,246,.4)}
+.pbadge-elo5500 {background:linear-gradient(135deg,#0f172a,#1e293b);color:#e2e8f0;border-color:#94a3b8;box-shadow:0 0 16px rgba(148,163,184,.5)}
+
+/* Achievements tab */
+.ach-tab{display:flex;flex-direction:column}
+.ach-section-title{padding:9px 14px 4px;font-size:10px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:.12em}
+.ach-grid{display:flex;flex-direction:column;gap:4px;padding:0 10px 8px}
+.ach-item{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 12px;border-radius:var(--radius-sm);
+  background:var(--card2);border:1px solid var(--border);
+  transition:border-color .15s,background .15s;cursor:pointer;
+  position:relative;
+}
+.ach-item.earned{border-color:rgba(255,255,255,.12)}
+.ach-item.earned:hover{border-color:rgba(255,85,0,.3);background:var(--card)}
+.ach-item.locked{opacity:.45;cursor:default}
+.ach-item.selected{border-color:var(--orange)!important;background:rgba(255,85,0,.08)!important}
+.ach-badge-preview{flex-shrink:0}
+.ach-info{flex:1;min-width:0}
+.ach-name{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.ach-desc{font-size:10px;color:var(--dim2);margin-top:1px}
+.ach-status{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;flex-shrink:0}
+.ach-status.earned{color:var(--green)}
+.ach-status.locked{color:var(--dim)}
+.ach-status.selected{color:var(--orange)}
+.ach-check{
+  width:18px;height:18px;border-radius:50%;border:2px solid var(--border);
+  display:grid;place-items:center;font-size:10px;flex-shrink:0;transition:all .2s;
+}
+.ach-item.selected .ach-check{background:var(--orange);border-color:var(--orange);color:#fff}
+.ach-item.earned:not(.selected) .ach-check{border-color:var(--green);color:var(--green)}
+.ach-hint{padding:8px 14px 10px;font-size:11px;color:var(--dim2);text-align:center;line-height:1.5}
+.ach-hint span{color:var(--orange);font-weight:700}
+
+/* ── PIN LOCK ─────────────────────────────────────────────────────── */
+.pin-overlay{
+  position:fixed;inset:0;background:var(--bg);z-index:9999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;padding:24px;
+}
+.pin-logo{font-size:32px;margin-bottom:4px}
+.pin-title{font-size:18px;font-weight:900;font-style:italic;text-transform:uppercase;color:var(--text);letter-spacing:.04em}
+.pin-sub{font-size:12px;color:var(--dim2);text-align:center}
+.pin-dots{display:flex;gap:10px;margin:4px 0}
+.pin-dot{
+  width:14px;height:14px;border-radius:50%;
+  border:2px solid var(--border);background:transparent;
+  transition:all .2s;
+}
+.pin-dot.filled{background:var(--orange);border-color:var(--orange)}
+.pin-dot.error{background:var(--red);border-color:var(--red)}
+.pin-numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:200px}
+.pin-key{
+  background:var(--card2);border:1px solid var(--border);color:var(--text);
+  border-radius:var(--radius-sm);padding:14px 8px;font-size:20px;font-weight:700;
+  font-family:'JetBrains Mono',monospace;cursor:pointer;transition:all .15s;
+  text-align:center;
+}
+.pin-key:hover{background:var(--card);border-color:var(--orange);color:var(--orange)}
+.pin-key:active{transform:scale(.93)}
+.pin-key.del{font-size:16px;color:var(--dim2)}
+.pin-key.del:hover{color:var(--red);border-color:var(--red)}
+.pin-error-msg{font-size:11px;color:var(--red);text-align:center;min-height:16px}
+.pin-forgot{font-size:11px;color:var(--dim);cursor:pointer;text-decoration:underline}
+.pin-forgot:hover{color:var(--orange)}
+
+/* ── SETTINGS PANEL ──────────────────────────────────────────────── */
+.settings-panel{display:flex;flex-direction:column;gap:0;overflow-y:auto;max-height:580px}
+.settings-panel::-webkit-scrollbar{width:3px}
+.settings-panel::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.settings-section{border-bottom:1px solid var(--border)}
+.settings-section-hd{
+  display:flex;align-items:center;gap:8px;
+  padding:11px 16px;cursor:pointer;
+  font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--dim2);transition:color .15s;user-select:none;
+}
+.settings-section-hd:hover{color:var(--text)}
+.settings-section-hd .s-icon{font-size:15px}
+.settings-section-hd .s-arrow{margin-left:auto;font-size:12px;transition:transform .2s}
+.settings-section-hd.open .s-arrow{transform:rotate(90deg)}
+.settings-section-body{display:none;padding:0 16px 14px}
+.settings-section-hd.open + .settings-section-body{display:block}
+
+/* Settings fields */
+.sfield{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.sfield label{font-size:10px;color:var(--dim2);text-transform:uppercase;letter-spacing:.1em}
+.sfield input{
+  background:var(--card2);border:1px solid var(--border);border-radius:var(--radius-sm);
+  color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;
+  padding:8px 11px;outline:none;transition:border-color .2s;width:100%;
+}
+.sfield input:focus{border-color:var(--orange)}
+.sfield input::placeholder{color:var(--dim)}
+.s-hint{font-size:10px;color:var(--dim2);margin-top:4px;line-height:1.5}
+.s-hint a{color:var(--orange);text-decoration:none}
+.s-row{display:flex;gap:8px;margin-top:10px}
+.s-row .sfield{flex:1}
+.s-btn{
+  background:linear-gradient(135deg,var(--orange),#c43d00);color:#fff;border:none;
+  border-radius:var(--radius-sm);padding:9px 16px;font-family:'Barlow',sans-serif;
+  font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+  cursor:pointer;transition:all .2s;font-style:italic;margin-top:10px;width:100%;
+}
+.s-btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(255,85,0,.4)}
+.s-btn.danger{background:linear-gradient(135deg,#991b1b,#7f1d1d)}
+.s-btn.danger:hover{box-shadow:0 4px 16px rgba(239,68,68,.4)}
+.s-btn.secondary{background:var(--card2);color:var(--dim2);border:1px solid var(--border);box-shadow:none}
+.s-btn.secondary:hover{border-color:var(--orange);color:var(--orange);transform:none}
+
+/* PIN settings */
+.pin-setup-dots{display:flex;gap:8px;justify-content:center;margin:8px 0}
+.pin-setup-dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--border);transition:all .2s}
+.pin-setup-dot.filled{background:var(--orange);border-color:var(--orange)}
+.pin-mini-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.pin-mini-key{
+  background:var(--bg2);border:1px solid var(--border);color:var(--text);
+  border-radius:5px;padding:10px 6px;font-size:16px;font-weight:700;
+  font-family:'JetBrains Mono',monospace;cursor:pointer;transition:all .15s;text-align:center;
+}
+.pin-mini-key:hover{background:var(--card);border-color:var(--orange);color:var(--orange)}
+.pin-mini-key:active{transform:scale(.93)}
+.pin-mini-key.del{font-size:13px;color:var(--dim2)}
+.pin-status{font-size:11px;color:var(--dim2);text-align:center;min-height:16px;margin-top:4px}
+.pin-status.ok{color:var(--green)}
+.pin-status.err{color:var(--red)}
+
+/* Badge picker in settings */
+.badge-picker-wrap{margin-top:10px}
+.badge-picker-hint{font-size:10px;color:var(--dim2);margin-bottom:8px;line-height:1.5}
+.badge-picker-hint span{color:var(--orange);font-weight:700}
+.badge-grid{display:flex;flex-wrap:wrap;gap:6px}
+.badge-pick-item{
+  display:flex;align-items:center;gap:5px;
+  border-radius:var(--radius-sm);border:1px solid var(--border);
+  padding:4px 8px;cursor:pointer;transition:all .15s;
+  font-size:10px;background:var(--bg2);
+}
+.badge-pick-item.earned{opacity:1}
+.badge-pick-item.locked{opacity:.3;cursor:default;filter:grayscale(1)}
+.badge-pick-item.selected{border-color:var(--orange)!important;box-shadow:0 0 8px rgba(255,85,0,.3)}
+.badge-pick-item:hover.earned{transform:translateY(-1px)}
+.bp-label{font-family:'Barlow',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:10px}
+
+/* ── PERIOD SELECTOR ─────────────────────────────────────────────── */
+.period-toggle{display:flex;gap:6px;margin-top:10px}
+.period-btn{
+  flex:1;padding:9px 8px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);background:var(--bg2);
+  color:var(--dim2);font-family:'Barlow',sans-serif;
+  font-size:12px;font-weight:700;font-style:italic;
+  text-transform:uppercase;letter-spacing:.06em;
+  cursor:pointer;transition:all .2s;text-align:center;
+}
+.period-btn:hover{border-color:var(--orange);color:var(--orange)}
+.period-btn.active{
+  background:linear-gradient(135deg,var(--orange),#c43d00);
+  color:#fff;border-color:var(--orange);
+  box-shadow:0 2px 12px rgba(255,85,0,.35);
+}
+.period-indicator{
+  display:flex;align-items:center;gap:6px;
+  font-size:10px;color:var(--dim2);margin-top:6px;
+  padding:6px 10px;background:var(--bg2);
+  border-radius:var(--radius-sm);border:1px solid var(--border);
+}
+.period-indicator .pi-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--orange);flex-shrink:0;
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-mark">F</div>
+    <div>
+      <div class="logo-name"><span>FACE</span>IT Stats</div>
+      <div class="logo-tag">Daily Tracker</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:5px;align-items:center">
+    <button class="hbtn" id="badgesBtn" title="Выбрать значки">🏅</button>
+    <button class="hbtn" id="settingsBtn" title="Настройки">⚙</button>
+  </div>
+</div>
+
+
+<!-- BADGE PICKER SLIDE -->
+<div id="badgeSlide" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:600;background:var(--bg);overflow-y:auto;width:400px">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 16px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:1">
+    <div style="font-size:13px;font-weight:900;text-transform:uppercase;font-style:italic;letter-spacing:.06em">🏅 Выбери значки</div>
+    <button class="hbtn" id="badgeSlideClose">✕</button>
+  </div>
+  <div style="padding:10px 14px 6px;font-size:11px;color:var(--dim2);line-height:1.5">
+    Выбери до <span style="color:var(--orange);font-weight:700">2 значков</span> — они появятся рядом с никнеймом.<br>Серые — ещё не получены.
+  </div>
+  <div style="padding:4px 0 8px">
+    <div class="ach-section-title">🏆 Особые</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px 8px" id="bpSpecial2"></div>
+    <div class="ach-section-title">💎 Членство</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px 8px" id="bpMembership2"></div>
+    <div class="ach-section-title">📈 ELO</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px 10px" id="bpElo2"></div>
+  </div>
+</div>
+
+<!-- PIN OVERLAY -->
+<div id="pinOverlay" style="display:none">
+  <div class="pin-overlay">
+    <div class="pin-logo">🔐</div>
+    <div class="pin-title">FACEIT <span style="color:var(--orange)">Stats</span></div>
+    <div class="pin-sub" id="pinSubText">Введи PIN-код для входа</div>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot" id="pd0"></div>
+      <div class="pin-dot" id="pd1"></div>
+      <div class="pin-dot" id="pd2"></div>
+      <div class="pin-dot" id="pd3"></div>
+    </div>
+    <div class="pin-error-msg" id="pinErrMsg"></div>
+    <div class="pin-numpad">
+      <div class="pin-key" data-n="1">1</div>
+      <div class="pin-key" data-n="2">2</div>
+      <div class="pin-key" data-n="3">3</div>
+      <div class="pin-key" data-n="4">4</div>
+      <div class="pin-key" data-n="5">5</div>
+      <div class="pin-key" data-n="6">6</div>
+      <div class="pin-key" data-n="7">7</div>
+      <div class="pin-key" data-n="8">8</div>
+      <div class="pin-key" data-n="9">9</div>
+      <div class="pin-key" style="opacity:0;pointer-events:none"></div>
+      <div class="pin-key" data-n="0">0</div>
+      <div class="pin-key del" data-n="del">⌫</div>
+    </div>
+    <div class="pin-forgot" id="pinForgot">Сбросить PIN (потеряешь данные)</div>
+  </div>
+</div>
+
+<!-- SETUP -->
+<div class="panel active" id="setupPanel">
+  <div class="setup">
+    <div class="setup-heading">Введи <span>никнейм</span></div>
+    <div class="field">
+      <label>Никнейм FACEIT</label>
+      <div class="nick-wrap" id="setupNickWrap">
+        <input id="nicknameInput" type="text" placeholder="your_nickname" autocomplete="off" spellcheck="false">
+        <div class="nick-dropdown" id="setupNickDrop"></div>
+      </div>
+    </div>
+    <div class="field"><label>Игра</label><input id="gameInput" type="text" placeholder="cs2" value="cs2" autocomplete="off"></div>
+    <button class="btn-save" id="saveBtn">Загрузить статистику →</button>
+  </div>
+</div>
+
+<!-- SETTINGS PANEL -->
+<div class="panel" id="settingsPanel">
+  <div class="settings-panel">
+
+    <!-- Account -->
+    <div class="settings-section">
+      <div class="settings-section-hd open" id="shAccount">
+        <span class="s-icon">👤</span> Аккаунт
+        <span class="s-arrow">›</span>
+      </div>
+      <div class="settings-section-body">
+        <div class="sfield">
+          <label>Никнейм FACEIT</label>
+          <div class="nick-wrap" id="settingsNickWrap">
+            <input id="sNicknameInput" type="text" placeholder="your_nickname" autocomplete="off" spellcheck="false">
+            <div class="nick-dropdown" id="settingsNickDrop"></div>
+          </div>
+        </div>
+        <div class="sfield">
+          <label>Игра</label>
+          <input id="sGameInput" type="text" placeholder="cs2" autocomplete="off">
+        </div>
+        <button class="s-btn" id="sSaveBtn">Сохранить и загрузить →</button>
+      </div>
+    </div>
+
+    <!-- Period -->
+    <div class="settings-section">
+      <div class="settings-section-hd open" id="shPeriod">
+        <span class="s-icon">📅</span> Период статистики
+        <span class="s-arrow">›</span>
+      </div>
+      <div class="settings-section-body">
+        <div class="s-hint">Выбери за какой период показывать статистику: за конкретный день или за последние 30 дней.</div>
+        <div class="period-toggle">
+          <button class="period-btn active" id="periodDayBtn">📅 День</button>
+          <button class="period-btn" id="periodMonthBtn">📆 Месяц</button>
+        </div>
+        <div class="period-indicator" id="periodIndicator">
+          <div class="pi-dot"></div>
+          <span id="periodIndicatorText">Показываю статистику за день</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PIN protection -->
+    <div class="settings-section">
+      <div class="settings-section-hd" id="shPin">
+        <span class="s-icon">🔐</span> PIN-защита
+        <span class="s-arrow">›</span>
+      </div>
+      <div class="settings-section-body">
+        <div class="s-hint">Защити расширение от чужих глаз — при каждом открытии будет запрашиваться PIN-код.</div>
+        <div id="pinCurrentStatus" style="margin-top:8px;font-size:11px;color:var(--dim2)">PIN не установлен</div>
+        <div class="pin-setup-dots" id="pinSetupDots">
+          <div class="pin-setup-dot" id="spd0"></div>
+          <div class="pin-setup-dot" id="spd1"></div>
+          <div class="pin-setup-dot" id="spd2"></div>
+          <div class="pin-setup-dot" id="spd3"></div>
+        </div>
+        <div class="pin-mini-pad">
+          <div class="pin-mini-key" data-sn="1">1</div>
+          <div class="pin-mini-key" data-sn="2">2</div>
+          <div class="pin-mini-key" data-sn="3">3</div>
+          <div class="pin-mini-key" data-sn="4">4</div>
+          <div class="pin-mini-key" data-sn="5">5</div>
+          <div class="pin-mini-key" data-sn="6">6</div>
+          <div class="pin-mini-key" data-sn="7">7</div>
+          <div class="pin-mini-key" data-sn="8">8</div>
+          <div class="pin-mini-key" data-sn="9">9</div>
+          <div class="pin-mini-key" style="opacity:0;pointer-events:none"></div>
+          <div class="pin-mini-key" data-sn="0">0</div>
+          <div class="pin-mini-key del" data-sn="del">⌫</div>
+        </div>
+        <div class="pin-status" id="pinSetupStatus"></div>
+        <button class="s-btn danger" id="removePinBtn" style="display:none">🗑 Удалить PIN</button>
+      </div>
+    </div>
+
+    <!-- Badges -->
+    <div class="settings-section">
+      <div class="settings-section-hd" id="shBadges">
+        <span class="s-icon">🏅</span> Значки профиля
+        <span class="s-arrow">›</span>
+      </div>
+      <div class="settings-section-body">
+        <div class="badge-picker-wrap">
+          <div class="badge-picker-hint">Выбери до <span>2 значков</span> — появятся у твоего никнейма. Серые — ещё не получены.</div>
+          <div class="ach-section-title" style="padding:6px 0 4px">🏆 Особые</div>
+          <div class="badge-grid" id="bpSpecial"></div>
+          <div class="ach-section-title" style="padding:10px 0 4px">💎 Членство</div>
+          <div class="badge-grid" id="bpMembership"></div>
+          <div class="ach-section-title" style="padding:10px 0 4px">📈 ELO</div>
+          <div class="badge-grid" id="bpElo"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- All achievements list -->
+    <div class="settings-section">
+      <div class="settings-section-hd" id="shAch">
+        <span class="s-icon">📋</span> Все достижения
+        <span class="s-arrow">›</span>
+      </div>
+      <div class="settings-section-body">
+        <div class="ach-grid" id="achAll"></div>
+      </div>
+    </div>
+
+    <div style="padding:14px 16px">
+      <button class="s-btn secondary" id="backToStatsBtn">← Назад к статистике</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- LOADING -->
+<div id="loading" style="display:none">
+  <div class="spinner-wrap"><div class="spin1"></div><div class="spin2"></div></div>
+  <div class="loading-text" id="loadingText">Загружаем данные...</div>
+</div>
+
+<!-- STATS -->
+<div class="panel" id="statsPanel">
+
+  <!-- Date nav -->
+  <div class="date-nav">
+    <button class="dnav-btn" id="prevDay">‹</button>
+    <div class="dnav-center" id="dateCenter">
+      <div class="dnav-main" id="dateMain">—</div>
+      <div class="dnav-sub">нажми чтобы выбрать дату</div>
+    </div>
+    <button class="dnav-btn" id="nextDay" disabled>›</button>
+    <input type="date" id="datePicker">
+  </div>
+
+  <!-- Player card -->
+  <div class="player-card">
+    <div class="avatar-wrap">
+      <img class="player-avatar" id="playerAvatar" src="" alt="">
+      <div class="avatar-level" id="avatarLevel">?</div>
+      <div class="avatar-badge" id="avatarBadge" style="display:none"></div>
+    </div>
+    <div class="player-info">
+      <div class="player-name-row">
+        <div class="player-name" id="playerName">—</div>
+        <div id="memberBadge" style="display:none"></div>
+      </div>
+      <div class="sub-row">
+        <div class="tag" id="playerGame">—</div>
+        <div class="tag" id="playerCountry" style="display:none"></div>
+      </div>
+      <div class="player-badges" id="playerBadgesRow"></div>
+      <div class="rank-row">
+        <div class="rank-pill" id="rankWorldPill" title="Место в мире">
+          <span class="rk-icon">🌍</span>
+          <span class="rk-lbl">Мир</span>
+          <span class="rk-val dim" id="rankWorld">...</span>
+        </div>
+        <div class="rank-pill" id="rankCountryPill" title="Место в стране">
+          <span class="rk-icon" id="countryFlagIcon">🏳️</span>
+          <span class="rk-lbl" id="rankCountryLbl">Страна</span>
+          <span class="rk-val dim" id="rankCountry">...</span>
+        </div>
+      </div>
+    </div>
+    <!-- Streak fire -->
+    <div class="streak-fire-wrap" id="streakFireWrap" style="display:none;margin:0 4px">
+      <div class="streak-fire" id="streakFireIcon">🔥</div>
+      <div class="streak-fire-count" id="streakFireCount">0</div>
+      <div class="streak-fire-label">дней</div>
+    </div>
+    <div class="elo-pill">
+      <div class="elo-num" id="playerElo">—</div>
+      <div class="elo-lbl">ELO</div>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div id="noMatches" class="empty-state" style="display:none">
+    <div class="empty-icon">😴</div>
+    <div class="empty-title">Матчей нет</div>
+    <div class="empty-sub">В этот день не было сыграно ни одного матча</div>
+  </div>
+
+  <!-- Main stats -->
+  <div id="mainStats" style="display:none">
+
+    <div class="tabs">
+      <button class="tab active" data-tab="overview">Обзор</button>
+      <button class="tab" data-tab="combat">Бой</button>
+      <button class="tab" data-tab="maps">Карты</button>
+      <button class="tab" data-tab="matches">Матчи</button>
+      <button class="tab" data-tab="compare">⚔️ VS</button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div class="tab-content active" id="tab-overview">
+      <div class="g4">
+        <div class="sc"><div class="sn" id="t-matches">0</div><div class="sl">Матчей</div></div>
+        <div class="sc"><div class="sn green" id="t-wins">0</div><div class="sl">Побед</div></div>
+        <div class="sc"><div class="sn red" id="t-losses">0</div><div class="sl">Поражений</div></div>
+        <div class="sc"><div class="sn orange" id="t-wr">—</div><div class="sl">Винрейт</div></div>
+      </div>
+
+      <div class="wr-section">
+        <div class="wr-top"><div class="wr-label">Прогресс дня</div><div class="wr-val" id="wr-label">—</div></div>
+        <div class="wr-track"><div class="wr-fill" id="wr-fill" style="width:0%"></div></div>
+      </div>
+
+      <div class="elo-section">
+        <div class="elo-section-lbl">ELO за сессию</div>
+        <div class="elo-delta" id="eloDelta">+0</div>
+      </div>
+
+      <div class="streak-section">
+        <div class="streak-lbl">Серия</div>
+        <div class="streak-dots" id="streakDots"></div>
+        <div class="streak-chip ne" id="streakChip">—</div>
+      </div>
+
+      <div class="sec">Лучшие результаты</div>
+      <div class="highlights">
+        <div class="hl"><span class="hl-icon">🔫</span><span class="hl-lbl">Макс. фрагов</span><span class="hl-val green" id="h-kills">—</span><span class="hl-map" id="h-kills-map"></span></div>
+        <div class="hl"><span class="hl-icon">📈</span><span class="hl-lbl">Лучший K/D</span><span class="hl-val orange" id="h-kd">—</span><span class="hl-map" id="h-kd-map"></span></div>
+        <div class="hl"><span class="hl-icon">🎯</span><span class="hl-lbl">Лучший HS%</span><span class="hl-val blue" id="h-hs">—</span><span class="hl-map" id="h-hs-map"></span></div>
+        <div class="hl"><span class="hl-icon">⭐</span><span class="hl-lbl">MVP всего</span><span class="hl-val gold" id="h-mvp">—</span><span class="hl-map"></span></div>
+      </div>
+    </div>
+
+    <!-- COMBAT -->
+    <div class="tab-content" id="tab-combat">
+      <div class="sec">K / D / A</div>
+      <div class="kda-bar">
+        <div class="kda-cell"><div class="kda-num green" id="c-tk">0</div><div class="kda-sub">Убийств</div><div class="kda-avg" id="c-ak">avg —</div></div>
+        <div class="kda-cell"><div class="kda-num red" id="c-td">0</div><div class="kda-sub">Смертей</div><div class="kda-avg" id="c-ad">avg —</div></div>
+        <div class="kda-cell"><div class="kda-num blue" id="c-ta">0</div><div class="kda-sub">Ассистов</div><div class="kda-avg" id="c-aa">avg —</div></div>
+        <div class="kda-cell"><div class="kda-num orange" id="c-kd">—</div><div class="kda-sub">K/D</div><div class="kda-avg" id="c-hs">HS —%</div></div>
+      </div>
+      <div class="sec">Средние за матч</div>
+      <div class="g3">
+        <div class="sc"><div class="sn sm orange" id="c-akill">—</div><div class="sl">Фрагов</div></div>
+        <div class="sc"><div class="sn sm blue" id="c-adr">—</div><div class="sl">ADR</div></div>
+        <div class="sc"><div class="sn sm gold" id="c-amvp">—</div><div class="sl">MVP</div></div>
+      </div>
+      <div class="g3">
+        <div class="sc"><div class="sn sm" id="c-kr">—</div><div class="sl">K/Round</div></div>
+        <div class="sc"><div class="sn sm purple" id="c-fk">—</div><div class="sl">Первые фраги</div></div>
+        <div class="sc"><div class="sn sm" id="c-fl">—</div><div class="sl">Flash убийств</div></div>
+      </div>
+      <div class="sec">Мультикиллы</div>
+      <div class="mk-row">
+        <div class="mk-cell"><div class="mk-num blue" id="mk2">0</div><div class="mk-lbl" style="color:var(--blue)">2K</div></div>
+        <div class="mk-cell"><div class="mk-num green" id="mk3">0</div><div class="mk-lbl" style="color:var(--green)">3K</div></div>
+        <div class="mk-cell"><div class="mk-num orange" id="mk4">0</div><div class="mk-lbl" style="color:var(--orange)">4K</div></div>
+        <div class="mk-cell"><div class="mk-num gold" id="mk5">0</div><div class="mk-lbl" style="color:var(--gold)">ACE ⚡</div></div>
+      </div>
+      <div class="sec">Суммарно</div>
+      <div class="g4">
+        <div class="sc"><div class="sn sm" id="s-rounds">0</div><div class="sl">Раундов</div></div>
+        <div class="sc"><div class="sn sm gold" id="s-mvp">0</div><div class="sl">MVP</div></div>
+        <div class="sc"><div class="sn sm purple" id="s-fk">0</div><div class="sl">1st kills</div></div>
+        <div class="sc"><div class="sn sm" id="s-fl">0</div><div class="sl">Flash K</div></div>
+      </div>
+      <div class="sec">Новые показатели</div>
+      <div class="g4">
+        <div class="sc"><div class="sn sm" style="color:#f97316" id="s-ud">—</div><div class="sl">Utility DMG</div></div>
+        <div class="sc"><div class="sn sm" style="color:#06b6d4" id="s-ef">—</div><div class="sl">Ослеплено</div></div>
+        <div class="sc"><div class="sn sm" style="color:#8b5cf6" id="s-sk">—</div><div class="sl">Снайпер K</div></div>
+        <div class="sc"><div class="sn sm" style="color:#ec4899" id="s-kk">—</div><div class="sl">Нож K</div></div>
+      </div>
+    </div>
+
+    <!-- MAPS -->
+    <div class="tab-content" id="tab-maps">
+      <div class="sec"><span>Карта</span><span style="font-size:8px">WR / матчей</span></div>
+      <div class="maps-list" id="mapsList"></div>
+    </div>
+
+    <!-- MATCHES -->
+    <div class="tab-content" id="tab-matches">
+      <div class="match-head"><span></span><span>Карта</span><span>Счёт</span><span>K/D/A</span><span>HS%</span><span>ADR</span><span>ELO</span></div>
+      <div class="matches-scroll"><div class="match-list" id="matchList"></div></div>
+    </div>
+
+    <!-- COMPARE -->
+    <div class="tab-content" id="tab-compare">
+      <!-- Search bar -->
+      <div class="cmp-search">
+        <div class="nick-wrap" id="cmpNickWrap">
+          <input id="cmpInput" type="text" placeholder="Никнейм соперника..." autocomplete="off" spellcheck="false">
+          <div class="nick-dropdown" id="cmpNickDrop"></div>
+        </div>
+        <button id="cmpBtn">Сравнить</button>
+      </div>
+      <div id="cmpError" class="cmp-error" style="display:none"></div>
+      <div id="cmpLoading" class="cmp-loading" style="display:none">
+        <div class="cmp-spinner"></div><span>Загружаем...</span>
+      </div>
+
+      <!-- Results -->
+      <div id="cmpResults" style="display:none">
+
+        <!-- Player headers -->
+        <div class="cmp-heads">
+          <div class="cmp-head" id="cmpHead1"></div>
+          <div class="cmp-vs">VS</div>
+          <div class="cmp-head" id="cmpHead2"></div>
+        </div>
+
+        <!-- Stat rows -->
+        <div class="cmp-rows" id="cmpRows"></div>
+
+        <!-- Match lists side by side -->
+        <div class="sec" style="margin-top:2px">Матчи за день</div>
+        <div class="cmp-matches-wrap">
+          <div class="cmp-match-col" id="cmpMatches1"></div>
+          <div class="cmp-match-col" id="cmpMatches2"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /mainStats -->
+
+  <div class="err-box" id="errorBox" style="display:none"></div>
+
+  <div class="footer">
+    <button class="refresh-btn" id="refreshBtn"><span>↻</span> Обновить</button>
+    <div class="last-upd" id="lastUpdate">—</div>
+  </div>
+
+</div><!-- /statsPanel -->
+<script src="popup.js"></script>
+</body>
+</html>
